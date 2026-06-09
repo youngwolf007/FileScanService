@@ -1,7 +1,3 @@
-# Docker image tarballs
-*.tar
-*.tar.gz
-
 # .NET build artifacts
 **/bin/
 **/obj/
