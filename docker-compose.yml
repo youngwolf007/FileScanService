@@ -1,0 +1,43 @@
+version: "3.9"
+
+services:
+
+  # ── ClamAV daemon ──────────────────────────────────────────────────
+  clamav:
+    image: clamav/clamav:stable
+    container_name: clamav
+    environment:
+      CLAMAV_NO_CLAMD:      "false"   # start the clamd listener
+      CLAMAV_NO_FRESHCLAMD: "false"   # start the definition updater
+    volumes:
+      - clamav_db:/var/lib/clamav     # definitions survive container restarts
+    healthcheck:
+      # clamdcheck.sh pings the daemon's local socket; exits 0 only when ready
+      test:          ["CMD", "clamdcheck.sh"]
+      interval:      30s
+      timeout:       10s
+      retries:       5
+      start_period:  120s   # freshclamd downloads ~300 MB on first run
+    restart: unless-stopped
+    # Constrain memory: clamd loads the full DB into RAM (~500 MB baseline)
+    mem_limit: 1g
+
+  # ── .NET scan API ──────────────────────────────────────────────────
+  filescan-api:
+    build:
+      context: ./FileScanApi
+    container_name: filescan-api
+    ports:
+      - "8080:8080"
+    environment:
+      ClamAV__Host: clamav     # resolves via Docker's internal DNS
+      ClamAV__Port: "3310"
+      ASPNETCORE_ENVIRONMENT: Production
+    depends_on:
+      clamav:
+        condition: service_healthy   # wait for clamd healthcheck to pass
+    restart: unless-stopped
+    mem_limit: 256m
+
+volumes:
+  clamav_db:   # named volume — persists between `docker compose down` runs

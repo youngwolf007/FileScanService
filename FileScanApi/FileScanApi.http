@@ -1,0 +1,6 @@
+@FileScanApi_HostAddress = http://localhost:5015
+
+GET {{FileScanApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

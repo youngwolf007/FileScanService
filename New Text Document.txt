@@ -1,0 +1,14 @@
+# Load the images
+docker load -i clamav.tar
+docker load -i filescan-api.tar
+
+# Restore the virus definitions volume
+docker volume create filescanservice_clamav_db
+docker run --rm -v filescanservice_clamav_db:/data -v ${PWD}:/backup alpine tar xzf /backup/clamav_db.tar.gz -C /data
+
+# Disable freshclamd (the auto-updater that needs internet)
+# Edit docker-compose.yml on the target machine:
+#   CLAMAV_NO_FRESHCLAMD: "true"
+
+# Start everything
+docker compose up -d
